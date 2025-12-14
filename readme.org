@@ -1,0 +1,169 @@
+#+TITLE: hs_menubar.spoon
+#+AUTHOR: Muescha, extracted into a spoon by dmgerman
+#+DATE: 2025-12-14
+
+* Overview
+
+=hs_menubar= is a Hammerspoon Spoon that provides interactive access to all macOS menu bar items from running applications. It uses the Accessibility API to enumerate menu bar extras and presents them in a searchable, fuzzy-matched chooser interface.
+
+** Key Features
+
+- Interactive chooser UI for all menu bar items
+- Fuzzy search across all menu bar extras
+- Application icons displayed in chooser
+- Access menu bar items from any application
+- Fast keyboard-driven workflow
+
+** Use Cases
+
+- Quickly access menu bar items without using the mouse
+- Toggle system settings (WiFi, Bluetooth, etc.) via keyboard
+- Access status menu items that are hard to click
+- Automate menu bar interactions via keyboard shortcuts
+
+* Installation
+
+The spoon is loaded via =dmg-functions.lua= and initialized in =init.lua=.
+
+** Loading the Spoon
+
+In =init.lua=:
+
+#+BEGIN_SRC lua
+menubar = hs.loadSpoon("hs_menubar")
+if menubar then
+    hs.hotkey.bind(dmg_all_keys, "7", "macOS MenuBar", function()
+        menubar:show()
+    end)
+end
+#+END_SRC
+
+* Usage
+
+** Basic Usage
+
+Press =hotkey= to display the menu bar chooser.
+
+The chooser will show:
+- Application name
+- Menu item title, value, description, and help text
+- Application icon
+- Action description (usually "Press")
+
+Type to filter the list using fuzzy matching, then press Enter to activate the selected menu bar item.
+
+* Technical Details
+
+** Accessibility API Usage
+
+The spoon relies on macOS Accessibility API (=hs.axuielement=) to enumerate menu bar items.
+
+*** Required Attributes
+
+- =AXExtrasMenuBar=: The menu bar extras container
+- =AXChildren=: Child elements of the menu bar
+- =AXRole=: Element role (e.g., "AXMenuBarItem")
+- =AXSubrole=: Element subrole (e.g., "AXMenuExtra")
+- =AXTitle=, =AXValue=, =AXDescription=, =AXHelp=: Display text
+
+*** Actions
+
+- =AXPress=: Primary action for activating menu bar items
+- =actionNames()=: List of available actions for an element
+- =actionDescription(name)=: Human-readable action description
+- =doAXPress()=: Execute the press action
+
+** Chooser Implementation
+
+The spoon uses =hs.chooser= with =FuzzyMatcher= for interactive selection:
+
+- *Width:* 60 characters
+- *Rows:* 20 visible items
+- *Sorting:* Ascending by match score
+- *Images:* Application icons from bundle IDs
+
+** Fuzzy Matching
+
+Uses =Helpers.FuzzyMatcher= module for search:
+
+#+BEGIN_SRC lua
+FuzzyMatcher.setChoices(choices, chooser, false, FuzzyMatcher.Sorter.asc)
+#+END_SRC
+
+The matcher updates on every query change via =queryChangedCallback()=.
+
+
+* Dependencies
+
+** Hammerspoon Modules
+
+- =hs.axuielement=: Accessibility API access
+- =hs.application=: Application enumeration
+- =hs.chooser=: Interactive selection UI
+- =hs.image=: Application icon loading
+- =hs.logger=: Logging system
+
+** TODO Custom Modules
+
+These need to be removed
+
+- =Helpers.FuzzyMatcher=: Fuzzy search and sorting
+- =debugElement()=: Debug helper from =Helpers/Debug.lua=
+- =debugMenuItem()=: Menu item debug helper
+- =debugTable()=: Table debug helper
+- =keyInfo()=: Hotkey description helper from =Helpers/Base.lua=
+
+* Troubleshooting
+
+** Menu Bar Items Not Appearing
+
+1. Check Accessibility permissions for Hammerspoon:
+   - System Preferences → Security & Privacy → Privacy → Accessibility
+   - Ensure Hammerspoon is enabled
+
+2. Enable debug logging:
+   #+BEGIN_SRC lua
+   menubar:setLogLevel('debug')
+   #+END_SRC
+
+3. Verify the application has menu bar extras:
+   - Not all applications expose menu bar items via Accessibility API
+   - Some items may be hidden or system-protected
+
+** Chooser Empty or Incomplete
+
+- Reload Hammerspoon configuration: =Cmd+Alt+Ctrl+R=
+- Check console for errors: =Cmd+Alt+Ctrl+C=
+- Verify =AXExtrasMenuBar= attribute exists for applications
+
+** Press Action Fails
+
+- Some menu bar items may not support =AXPress=
+- System-protected items may require additional permissions
+- Try clicking manually to verify the item is interactive
+
+* Limitations
+
+- Only accesses menu bar extras (=AXExtrasMenuBar=), not regular menu items
+- Some system items may be protected or inaccessible
+- Requires Accessibility API permissions
+- Only shows items with =AXPress= action available
+- Interactive-only (no direct programmatic activation of specific items)
+
+* Future Enhancements
+
+Potential improvements:
+- Direct activation of menu bar items by name (non-interactive)
+- Support for menu item hierarchies (submenus)
+- Filtering by application
+- Keyboard shortcuts for common menu bar items
+- Icon-based quick access
+- Recent/favorite items list
+
+* Credits
+
+- *Original Implementation:* Muescha [[https://github.com/muescha/dot_hammerspoon]]
+  
+- *Spoon Extraction:* dmgerman
+- *Framework:* Hammerspoon
+
