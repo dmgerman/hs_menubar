@@ -8,7 +8,7 @@ obj.author = "Muescha, extracted into a spoon by dmgerman"
 obj.license = "MIT"
 
 -- Logger
-obj.logger = hs.logger.new('hs_menubar', 'info')
+obj.logger = hs.logger.new('hs_menubar', 'warning')
 
 -- ============================================================================
 -- Debug Mode
